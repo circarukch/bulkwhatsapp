@@ -2,8 +2,28 @@ services:
   app:
     build: .
     env_file: .env
-    ports:
-      - "8000:8000"
+    environment:
+      - SECURE_COOKIES=1
     volumes:
       - ./data:/srv/data
     restart: unless-stopped
+
+  # Caddy serves the site on DOMAIN and gets a free HTTPS certificate automatically.
+  caddy:
+    image: caddy:2.8
+    environment:
+      - DOMAIN=${DOMAIN:-wa.evgo.earth}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:
