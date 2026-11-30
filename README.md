@@ -37,7 +37,11 @@ Open http://localhost:8000 and log in with ADMIN_EMAIL and ADMIN_PASSWORD.
 5. On the tool's Settings page, set the daily limit to your current tier in WhatsApp Manager. Raise it when Meta raises your tier.
 6. Send a pilot to about 500 travellers, check the report and the quality rating in WhatsApp Manager, then send to the full list.
 
-## Deploy at wa.evgo.earth
+## Run on a Windows desktop
+
+See [WINDOWS.md](WINDOWS.md): double-click `start.bat`, plus a free Cloudflare Tunnel so WhatsApp can reach the webhook at wa.evgo.earth.
+
+## Deploy on a server at wa.evgo.earth
 
 The Docker setup runs the app behind Caddy, which gets and renews a free HTTPS certificate on its own.
 

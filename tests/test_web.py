@@ -130,3 +130,14 @@ def test_webhook_rejects_unsigned_when_live(monkeypatch):
     monkeypatch.setattr(settings, "wa_phone_number_id", "1")
     client = TestClient(app)
     assert client.post("/webhook", json={}).status_code == 403
+
+
+def test_local_only_hides_tool_from_tunnel(monkeypatch):
+    from app.config import settings
+    monkeypatch.setattr(settings, "local_only", True)
+    client = TestClient(app)
+    assert client.get("/login").status_code == 200
+    assert client.get("/login", headers={"Cf-Connecting-Ip": "1.2.3.4"}).status_code == 404
+    r = client.get("/webhook", params={"hub.mode": "subscribe", "hub.verify_token": "verify-me", "hub.challenge": "7"},
+                   headers={"Cf-Connecting-Ip": "1.2.3.4"})
+    assert r.text == "7"

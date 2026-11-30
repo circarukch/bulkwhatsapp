@@ -1,5 +1,6 @@
 """Settings read from environment variables (see .env.example)."""
 import os
+import secrets
 from pathlib import Path
 
 
@@ -25,7 +26,7 @@ class Settings:
         self.db_path = self.data_dir / "app.db"
         self.upload_dir = self.data_dir / "uploads"
 
-        self.secret_key = os.environ.get("SECRET_KEY", "change-me-in-production")
+        self.secret_key = os.environ.get("SECRET_KEY") or self._stored_secret()
         self.admin_email = os.environ.get("ADMIN_EMAIL", "")
         self.admin_password = os.environ.get("ADMIN_PASSWORD", "")
 
@@ -44,6 +45,25 @@ class Settings:
 
         self.start_worker = os.environ.get("START_WORKER", "1") == "1"
         self.secure_cookies = os.environ.get("SECURE_COOKIES", "0") == "1"
+
+        # Public address, used to show the webhook URL (e.g. wa.evgo.earth).
+        self.domain = os.environ.get("DOMAIN", "")
+        # Desktop mode: pages only open on this computer; through the
+        # tunnel, only the WhatsApp webhook is reachable.
+        self.local_only = os.environ.get("LOCAL_ONLY", "0") == "1"
+
+    def _stored_secret(self) -> str:
+        """Create a random cookie-signing key once and keep it in the data folder."""
+        path = self.data_dir / "secret_key"
+        try:
+            if path.exists():
+                return path.read_text().strip()
+            self.data_dir.mkdir(parents=True, exist_ok=True)
+            key = secrets.token_urlsafe(48)
+            path.write_text(key)
+            return key
+        except OSError:
+            return secrets.token_urlsafe(48)
 
     @property
     def dry_run(self) -> bool:

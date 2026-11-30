@@ -61,6 +61,22 @@ app.add_middleware(
     https_only=settings.secure_cookies,
     max_age=60 * 60 * 12,
 )
+PUBLIC_PATHS = {"/webhook", "/healthz"}
+PROXY_HEADERS = ("cf-connecting-ip", "x-forwarded-for", "x-real-ip", "forwarded")
+
+
+@app.middleware("http")
+async def local_only_guard(request: Request, call_next):
+    """In desktop mode, anything that arrives through the tunnel (which adds
+    proxy headers) may only reach the webhook. The tool itself stays private."""
+    if settings.local_only and request.url.path not in PUBLIC_PATHS:
+        client = request.client.host if request.client else ""
+        proxied = any(h in request.headers for h in PROXY_HEADERS)
+        if proxied or client not in ("127.0.0.1", "::1", "localhost", "testclient"):
+            return PlainTextResponse("Not found", status_code=404)
+    return await call_next(request)
+
+
 app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
 templates = Jinja2Templates(directory=APP_DIR / "templates")
 
@@ -460,7 +476,7 @@ def settings_page(request: Request):
     return render(
         request, "settings.html", users=users, used=used,
         limit=store.daily_limit(), rate=store.send_rate(), s=settings,
-        webhook_url=str(request.base_url).rstrip("/") + "/webhook",
+        webhook_url=(f"https://{settings.domain}" if settings.domain else str(request.base_url).rstrip("/")) + "/webhook",
     )
 
 
