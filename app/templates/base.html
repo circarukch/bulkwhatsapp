@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}EVGoBus WhatsApp{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  {% if user %}
+  <header class="top">
+    <a class="brand" href="/">EVGoBus <span>WhatsApp</span></a>
+    <nav>
+      <a href="/">Campaigns</a>
+      <a href="/optouts">Opt-outs</a>
+      <a href="/settings">Settings</a>
+      <form method="post" action="/logout" class="inline">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="link">Log out</button>
+      </form>
+    </nav>
+  </header>
+  {% endif %}
+  {% if dry_run %}
+  <div class="banner">Test mode: WhatsApp isn't connected yet, so nothing is really sent. Add the WhatsApp settings to go live.</div>
+  {% endif %}
+  <main>
+    {% if flash %}<div class="flash {{ flash.kind }}">{{ flash.message }}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

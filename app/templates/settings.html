@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Settings · EVGoBus WhatsApp{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+
+<div class="card">
+  <h2>Sending limits</h2>
+  <p class="muted">Set the daily limit to match your tier in WhatsApp Manager (starts around 250, then 1,000, 10,000 and higher). Sent in the last 24 hours: <strong>{{ used }}</strong>.</p>
+  <form method="post" action="/settings" class="row">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Daily limit <input type="number" name="daily_limit" min="1" value="{{ limit }}"></label>
+    <label>Messages per second <input type="number" name="send_rate" min="0.1" max="50" step="0.1" value="{{ rate }}"></label>
+    <button class="primary">Save</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>WhatsApp connection</h2>
+  <table>
+    <tbody>
+      <tr><td>Mode</td><td>{% if dry_run %}<span class="pill paused">Test mode</span>{% else %}<span class="pill done">Live</span>{% endif %}</td></tr>
+      <tr><td>Phone number ID</td><td>{{ s.wa_phone_number_id or "Not set" }}</td></tr>
+      <tr><td>Business account ID</td><td>{{ s.wa_business_account_id or "Not set" }}</td></tr>
+      <tr><td>Access token</td><td>{{ "Set" if s.wa_token else "Not set" }}</td></tr>
+      <tr><td>App secret (webhook check)</td><td>{{ "Set" if s.wa_app_secret else "Not set" }}</td></tr>
+      <tr><td>Webhook URL</td><td><code>{{ webhook_url }}</code></td></tr>
+      <tr><td>Webhook verify token</td><td>{{ "Set" if s.wa_verify_token else "Not set" }}</td></tr>
+    </tbody>
+  </table>
+  <p class="muted small">These come from the server's .env file. See the README for where to find each one.</p>
+</div>
+
+<div class="card">
+  <h2>Team</h2>
+  <table>
+    <thead><tr><th>Name</th><th>Email</th><th>Added</th></tr></thead>
+    <tbody>
+    {% for u in users %}<tr><td>{{ u.name }}</td><td>{{ u.email }}</td><td>{{ u.created_at[:10] }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <h3>Add a team member</h3>
+  <form method="post" action="/users" class="row">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input name="name" placeholder="Name">
+    <input type="email" name="email" placeholder="Email" required>
+    <input type="password" name="password" placeholder="Password (8+ characters)" minlength="8" required>
+    <button>Add</button>
+  </form>
+</div>
+{% endblock %}

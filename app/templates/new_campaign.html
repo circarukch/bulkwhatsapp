@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}New campaign · EVGoBus WhatsApp{% endblock %}
+{% block content %}
+<h1>New campaign</h1>
+<div class="card">
+  <form method="post" action="/campaigns" enctype="multipart/form-data" class="stack">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+
+    <label>Campaign name
+      <input name="name" required placeholder="December offer, Bengaluru to Mysuru route">
+    </label>
+
+    <label>Message template
+      {% if templates_list %}
+      <select name="template" required>
+        {% for t in templates_list %}
+        <option value="{{ t.name }}|{{ t.language }}">{{ t.name }} ({{ t.language }}{% if t.needs_image %}, needs image{% endif %})</option>
+        {% endfor %}
+      </select>
+      {% else %}
+      <input name="template" required placeholder="evgobus_offer|en">
+      <small class="muted">{{ templates_error or "No approved templates found." }} Type the template name and language as name|language.</small>
+      {% endif %}
+      <small class="muted">Only templates approved by WhatsApp are listed. Create new ones in WhatsApp Manager.</small>
+    </label>
+
+    <label>Excel sheet of mobile numbers
+      <input type="file" name="sheet" accept=".xlsx,.csv" required>
+      <small class="muted">.xlsx or .csv. Put numbers in a column named Mobile or Phone. 10-digit numbers get +91 added automatically. Duplicates and opted-out numbers are removed.</small>
+    </label>
+
+    <label>Image for the message
+      <input type="file" name="image" accept="image/jpeg,image/png">
+      <small class="muted">JPG or PNG, up to 5 MB. Needed if the template has an image header.</small>
+    </label>
+
+    <div class="row">
+      <button class="primary">Check numbers</button>
+      <span class="muted">Nothing is sent yet. You'll see a summary first.</span>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}{{ c.name }} · EVGoBus WhatsApp{% endblock %}
+{% block content %}
+<p><a href="/">← Campaigns</a></p>
+<div class="row-between">
+  <h1>{{ c.name }}</h1>
+  <span class="pill {{ c.status }}" id="status">{{ c.status }}</span>
+</div>
+<p class="muted">Template <strong>{{ c.template_name }}</strong> ({{ c.language }}) · from {{ c.source_file }} · created by {{ c.created_by }}</p>
+<p class="note" id="note" {% if not c.note %}hidden{% endif %}>{{ c.note or "" }}</p>
+
+{% if c.status == "draft" %}
+<div class="card">
+  <h2>Check before sending</h2>
+  <div class="stats">
+    <div><span class="big">{{ counts.total }}</span>will be sent</div>
+    <div><span class="big">{{ c.rows_read }}</span>rows in sheet</div>
+    <div><span class="big">{{ c.invalid_count }}</span>invalid numbers</div>
+    <div><span class="big">{{ c.duplicate_count }}</span>duplicates removed</div>
+    <div><span class="big">{{ c.suppressed_count }}</span>opted out, skipped</div>
+  </div>
+  {% if c.invalid_count %}<p><a href="/campaigns/{{ c.id }}/rejected.xlsx">Download the invalid rows</a> to fix and re-upload.</p>{% endif %}
+  {% if days and days > 1 %}
+  <p class="note">Your daily limit is {{ limit }}, so this will take about {{ days }} days. Sending carries on automatically each day.</p>
+  {% endif %}
+  {% if c.header_image %}<img class="preview" src="/campaigns/{{ c.id }}/image" alt="Message image">{% endif %}
+
+  <form method="post" action="/campaigns/{{ c.id }}/test" class="row">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input name="phone" placeholder="Your mobile number" required>
+    <button>Send me a test</button>
+  </form>
+
+  <div class="row">
+    <form method="post" action="/campaigns/{{ c.id }}/action" class="inline"
+          onsubmit="return confirm('Send to {{ counts.total }} numbers now?');">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="primary" name="action" value="start">Send to {{ counts.total }} numbers</button>
+    </form>
+    <form method="post" action="/campaigns/{{ c.id }}/action" class="inline">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button name="action" value="cancel">Discard</button>
+    </form>
+  </div>
+</div>
+{% else %}
+<div class="card">
+  <div class="stats" id="stats">
+    <div><span class="big" data-k="total">{{ counts.total }}</span>numbers</div>
+    <div><span class="big" data-k="pending">{{ counts.pending }}</span>waiting</div>
+    <div><span class="big" data-k="sent">{{ counts.sent }}</span>sent</div>
+    <div><span class="big" data-k="delivered">{{ counts.delivered }}</span>delivered</div>
+    <div><span class="big" data-k="read">{{ counts.read }}</span>read</div>
+    <div><span class="big" data-k="failed">{{ counts.failed }}</span>failed</div>
+    <div><span class="big" data-k="skipped">{{ counts.skipped }}</span>skipped</div>
+  </div>
+  <div class="progress"><div id="bar" style="width: {{ ((counts.total - counts.pending) / counts.total * 100) if counts.total else 0 }}%"></div></div>
+  <p class="muted small">"Read" counts only people with read receipts on. Delivered and read update for a few days after sending.</p>
+
+  <div class="row">
+    {% if c.status == "sending" %}
+    <form method="post" action="/campaigns/{{ c.id }}/action" class="inline">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><button name="action" value="pause">Pause</button>
+    </form>
+    {% elif c.status == "paused" %}
+    <form method="post" action="/campaigns/{{ c.id }}/action" class="inline">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><button class="primary" name="action" value="resume">Resume</button>
+    </form>
+    {% endif %}
+    {% if c.status in ("sending", "paused") %}
+    <form method="post" action="/campaigns/{{ c.id }}/action" class="inline"
+          onsubmit="return confirm('Stop this campaign for good? Numbers not yet sent will be skipped.');">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><button name="action" value="cancel">Cancel campaign</button>
+    </form>
+    {% endif %}
+    <a class="button" href="/campaigns/{{ c.id }}/report.xlsx">Download report</a>
+    {% if c.invalid_count %}<a class="button" href="/campaigns/{{ c.id }}/rejected.xlsx">Invalid rows ({{ c.invalid_count }})</a>{% endif %}
+  </div>
+</div>
+
+{% if errors %}
+<div class="card">
+  <h2>Why some weren't delivered</h2>
+  <table>
+    <thead><tr><th>Code</th><th>Reason</th><th class="num">Numbers</th></tr></thead>
+    <tbody>
+    {% for e in errors %}
+      <tr><td>{{ e.error_code or "" }}</td><td>{{ e.error_title or "" }}</td><td class="num">{{ e.n }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted small">131049 means WhatsApp held the message back because the person recently got many marketing messages. 131026 usually means the number isn't on WhatsApp.</p>
+</div>
+{% endif %}
+
+{% if c.status == "sending" %}
+<script>
+  (function poll() {
+    fetch("/campaigns/{{ c.id }}/stats").then(r => r.json()).then(d => {
+      for (const [k, v] of Object.entries(d.counts)) {
+        const el = document.querySelector('[data-k="' + k + '"]');
+        if (el) el.textContent = v;
+      }
+      const t = d.counts.total || 1;
+      document.getElementById("bar").style.width = ((t - d.counts.pending) / t * 100) + "%";
+      const note = document.getElementById("note");
+      note.hidden = !d.note; note.textContent = d.note || "";
+      if (d.status !== "sending") { location.reload(); return; }
+      setTimeout(poll, 5000);
+    }).catch(() => setTimeout(poll, 15000));
+  })();
+</script>
+{% endif %}
+{% endif %}
+{% endblock %}
